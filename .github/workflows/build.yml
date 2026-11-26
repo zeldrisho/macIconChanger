@@ -20,6 +20,12 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install Python dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/iconchanger-python"
+          "$RUNNER_TEMP/iconchanger-python/bin/python3" -m pip install --require-hashes -r scripts/requirements.txt
+          echo "$RUNNER_TEMP/iconchanger-python/bin" >> "$GITHUB_PATH"
+
       - name: Run regression tests
         run: bash tests/run.sh
 

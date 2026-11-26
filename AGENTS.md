@@ -20,6 +20,14 @@ Use four-space indentation in Swift, `UpperCamelCase` for types, and `lowerCamel
 
 ## Testing
 
+Before running the tests locally, set up the Python dependency in a virtual environment:
+
+```sh
+python3 -m venv build/test-venv
+source build/test-venv/bin/activate
+python3 -m pip install --require-hashes -r scripts/requirements.txt
+```
+
 Run `bash tests/run.sh` before submitting. The suite runs shell and Python checks and compiles standalone Swift tests with `swiftc`; CI does not enforce a coverage threshold. Name new checks after the behavior in kebab case, mirroring `tests/background-schedule.sh` and `tests/background-schedule.swift`, and register them in `tests/run.sh`. Run the matching shell script directly during development.
 
 ## Commits and Pull Requests

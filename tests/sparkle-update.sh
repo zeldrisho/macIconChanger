@@ -36,13 +36,26 @@ MARKDOWN
     python3 update-sparkle.py >/dev/null
 )
 
-python3 "$REPO_ROOT/scripts/validate-appcast.py" \
-    "$TEST_DIR/IconChanger/Resources/sparkle.xml" \
-    "1.5.0-pre.1" \
-    "40105005001" \
-    "test-signature" \
-    "1234" \
-    "https://example.com/IconChanger.dmg" >/dev/null
+validate_appcast() {
+    python3 "$REPO_ROOT/scripts/validate-appcast.py" \
+        "$1" \
+        "1.5.0-pre.1" \
+        "40105005001" \
+        "test-signature" \
+        "1234" \
+        "https://example.com/IconChanger.dmg"
+}
+
+APPCAST="$TEST_DIR/IconChanger/Resources/sparkle.xml"
+validate_appcast "$APPCAST" >/dev/null
+
+# The same valid release entry must be rejected if its XML declares a DTD.
+awk 'NR == 2 { print "<!DOCTYPE rss>" } { print }' "$APPCAST" > "$TEST_DIR/dtd.xml"
+if validate_appcast "$TEST_DIR/dtd.xml" > "$TEST_DIR/dtd.log" 2>&1; then
+    echo "FAIL: appcast validator accepted a DTD" >&2
+    exit 1
+fi
+grep -F 'Unsafe appcast XML:' "$TEST_DIR/dtd.log" >/dev/null
 
 grep -Fq 'https://github.com/zeldrisho/macIconChanger' \
     "$TEST_DIR/IconChanger/Resources/sparkle.xml"

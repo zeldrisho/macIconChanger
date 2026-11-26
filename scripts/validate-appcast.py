@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 
 import sys
-import xml.etree.ElementTree as ET
+
+from defusedxml import ElementTree as ET
+from defusedxml.common import DefusedXmlException
 
 
 if len(sys.argv) != 7:
@@ -12,7 +14,10 @@ if len(sys.argv) != 7:
 
 xml_path, version, build, signature, size, download_url = sys.argv[1:]
 namespaces = {"sparkle": "http://www.andymatuschak.org/xml-namespaces/sparkle"}
-root = ET.parse(xml_path).getroot()
+try:
+    root = ET.parse(xml_path, forbid_dtd=True).getroot()
+except DefusedXmlException:
+    raise SystemExit("Unsafe appcast XML: DTDs, entities, and external references are not allowed.") from None
 
 for item in root.findall("./channel/item"):
     short_version = item.findtext("sparkle:shortVersionString", namespaces=namespaces)
