@@ -1,42 +1,27 @@
-# Agent Instructions
+# Repository Guidelines
 
-## Toolchain
+## Project Structure
 
-- Use **Xcode and Swift Package Manager** via `IconChanger.xcodeproj`; there is no standalone `Package.swift`.
-- Keep compatibility with macOS 13.0 and Swift 5 language mode.
-- Run commands below from the repository root; regression scripts require Bash, Swift, and Python 3 on macOS.
+- `IconChanger/` contains the macOS SwiftUI app. Put app lifecycle code in `App/`, UI in `Views/`, and icon, setup, and background behavior in `Services/`. Configuration and archive handling live in `Config/`.
+- `IconChangerCLI/IconChangerCLI.swift` is the command-line entry point. App images, localized strings, and bundled helpers live in `IconChanger/Resources/`.
+- `tests/` contains standalone regression checks and `tests/fixtures/` holds test inputs. `scripts/` contains build and release tooling; `.github/workflows/` defines CI. User guides live in `docs/`, with translation sources in `translations/`.
 
-## Commands
+## Build and Run
 
-| Task                        | Command                                                                                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Resolve dependencies        | `xcodebuild -resolvePackageDependencies -project IconChanger.xcodeproj -scheme IconChanger`                                                                            |
-| Focused regression (example) | `bash tests/icon-appearance.sh`                                                                                                                                      |
-| Helper security regressions | `bash tests/security-helper.sh && bash tests/security-fileicon.sh`                                                                                                    |
-| All regression tests        | `bash tests/run.sh`                                                                                                                                                  |
-| Unsigned CI build           | `xcodebuild build -project IconChanger.xcodeproj -scheme IconChanger -configuration Release -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO -quiet`        |
+Use macOS with Xcode and Python 3. The app targets macOS 13.0 and later.
 
-## Rules
+- `open IconChanger.xcodeproj` — select the `IconChanger` scheme and press **⌘R** to build and run locally.
+- `xcodebuild build -project IconChanger.xcodeproj -scheme IconChanger -configuration Release -destination 'generic/platform=macOS' -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO` — run the same unsigned Release build as CI, using the pinned Swift packages.
+- `bash scripts/build-ui-review.sh` — build a separate, ad-hoc-signed Debug app for visual review.
 
-- Use `fd` for file discovery and `rg` for searching file contents.
-- Run the relevant `tests/*.sh` wrapper rather than compiling its Swift test file directly; wrappers select the required source files.
-- Register new regression scripts in `tests/run.sh`.
-- Keep independently testable policy logic in `IconChanger/Services/*Policy.swift`, separate from SwiftUI and system side effects.
-- Add new GUI source files to `IconChanger.xcodeproj/project.pbxproj` where groups use explicit file references; `IconChanger/CLI/`, `IconChanger/Config/`, and `IconChangerCLI/` use synchronized groups.
-- Keep storage paths and migrations in `IconChanger/Utilities/AppPaths.swift` aligned with their standalone implementation in `IconChangerCLI/IconChangerCLI.swift`.
-- Preserve the privileged helper's path validation and scoped sudo access when changing `IconChanger/Resources/helper.sh`, `IconChanger/Resources/fileicon`, or permission setup.
-- Do not reintroduce irreversible Launchpad database deletion; `tests/no-launchpad-mutation.sh` guards against it.
-- Use `IconChanger/Resources/Localizable.xcstrings` for user-facing localization.
+## Coding Style
 
-## References
+Use four-space indentation in Swift, `UpperCamelCase` for types, and `lowerCamelCase` for methods and properties. Follow existing file names such as `BackgroundSchedulePolicy.swift` and `DisplaySettingsView.swift`. Keep testable policy logic out of SwiftUI views and use `IconChanger/Resources/Localizable.xcstrings` for localized UI text.
 
-| Need                                    | File                                      |
-| --------------------------------------- | ----------------------------------------- |
-| Project overview and contribution setup  | `README.md`                               |
-| Helper setup and security model         | `docs/setup.md`                           |
-| CLI behavior and commands               | `docs/cli/commands.md`                    |
-| Configuration import/export             | `docs/import-export.md`                   |
-| CI build and regression checks          | `.github/workflows/build.yml`             |
-| Release candidate build and signing     | `.github/workflows/release-candidate.yml` |
-| Release publication                     | `.github/workflows/publish-release.yml`   |
-| Documentation deployment                | `.github/workflows/docs.yml`              |
+## Testing
+
+Run `bash tests/run.sh` before submitting. The suite runs shell and Python checks and compiles standalone Swift tests with `swiftc`; CI does not enforce a coverage threshold. Name new checks after the behavior in kebab case, mirroring `tests/background-schedule.sh` and `tests/background-schedule.swift`, and register them in `tests/run.sh`. Run the matching shell script directly during development.
+
+## Commits and Pull Requests
+
+Use short, imperative subjects with the prefixes seen in history, such as `fix:`, `docs:`, or `chore:`. In pull requests, explain the user-visible impact, link relevant issues, and list the checks you ran. Include screenshots for UI changes and note any localization or permission behavior you verified manually.
